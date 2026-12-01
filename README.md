@@ -61,6 +61,7 @@ Go-Wallet/
 │       ├── risk/               # klien HTTP ke risk-service
 │       ├── user/               # register & login
 │       └── wallet/             # saldo, top-up, transfer, mutasi  ← bagian terpenting
+│   └── web/static/             # UI sederhana (HTML/CSS/JS) di http://localhost:8080
 ├── risk-service/               # Rust
 │   └── src/
 │       ├── main.rs             # server HTTP (Axum)
@@ -132,6 +133,12 @@ go run .
 
 Kalau risk-service tidak dijalankan, kosongkan `RISK_SERVICE_URL` di `.env`.
 Semua transfer akan otomatis diizinkan, jadi bagian Go bisa dipelajari dulu.
+
+## Mencoba lewat browser (UI)
+
+Setelah server jalan, buka **http://localhost:8080**. Ada UI sederhana untuk daftar/masuk, top-up,
+transfer, dan melihat riwayat mutasi. File UI-nya ada di `wallet-api/web/static/` (HTML + CSS + JS
+tanpa framework) dan ikut tertanam di binary Go lewat `go:embed`.
 
 ## Mencoba API
 

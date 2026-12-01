@@ -9,6 +9,7 @@
 package main
 
 import (
+	"io/fs"
 	"log"
 	"net/http"
 	"time"
@@ -21,6 +22,7 @@ import (
 	"wallet-api/internal/risk"
 	"wallet-api/internal/user"
 	"wallet-api/internal/wallet"
+	"wallet-api/web"
 )
 
 func main() {
@@ -60,10 +62,16 @@ func main() {
 		log.Fatal(err)
 	}
 	router.Use(limitBodySize(1 << 20)) // tolak body request > 1 MB
+	router.Use(securityHeaders())
 
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
+
+	// UI sederhana di http://localhost:8080 (file-nya ada di folder web/static).
+	if err := registerUI(router); err != nil {
+		log.Fatal(err)
+	}
 
 	api := router.Group("/api")
 	user.NewHandler(userService).RegisterRoutes(api) // publik: /api/register, /api/login
@@ -85,6 +93,37 @@ func main() {
 	log.Printf("wallet-api berjalan di http://localhost:%s", cfg.Port)
 	if err := server.ListenAndServe(); err != nil {
 		log.Fatal(err)
+	}
+}
+
+// registerUI menyajikan halaman UI di "/" dan file CSS/JS di "/assets/...".
+func registerUI(router *gin.Engine) error {
+	static, err := fs.Sub(web.Files, "static")
+	if err != nil {
+		return err
+	}
+	index, err := fs.ReadFile(static, "index.html")
+	if err != nil {
+		return err
+	}
+
+	router.GET("/", func(c *gin.Context) {
+		c.Data(http.StatusOK, "text/html; charset=utf-8", index)
+	})
+	router.StaticFS("/assets", http.FS(static))
+	return nil
+}
+
+// securityHeaders menambahkan header keamanan dasar di setiap response.
+func securityHeaders() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		h := c.Writer.Header()
+		// Browser hanya boleh memuat script/style dari server ini sendiri (mencegah XSS).
+		h.Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+		h.Set("X-Content-Type-Options", "nosniff") // jangan tebak-tebak tipe file
+		h.Set("X-Frame-Options", "DENY")           // cegah halaman di-embed (clickjacking)
+		h.Set("Referrer-Policy", "no-referrer")
+		c.Next()
 	}
 }
 

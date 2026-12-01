@@ -14,6 +14,7 @@ Ini proyek belajar, **bukan** e-wallet produksi. Jangan dipakai untuk uang sungg
 | Saldo | `SELECT ... FOR UPDATE` + DB transaction + `CHECK (balance >= 0)` di database. |
 | Error | Detail error internal hanya ditulis ke log server, client hanya menerima pesan umum. |
 | HTTP | Timeout di server dan klien, batas body request 1 MB, `SetTrustedProxies(nil)`. |
+| UI | Header `Content-Security-Policy` (hanya script dari server sendiri), anti-clickjacking, data ditampilkan via `textContent` (anti XSS), token di `sessionStorage`. |
 | Docker | Port hanya di-bind ke `127.0.0.1`, container jalan sebagai user non-root. |
 
 ## Yang BELUM ada (latihan berikutnya)

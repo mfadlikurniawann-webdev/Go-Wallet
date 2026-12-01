@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Go-Wallet</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">G</span>
+      <span>Go-Wallet</span>
+    </div>
+    <div id="user-box" class="user-box hidden">
+      <span id="user-email"></span>
+      <button id="logout-btn" class="btn btn-ghost">Keluar</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===== Belum login ===== -->
+    <section id="auth-view" class="auth-grid">
+      <div class="intro">
+        <h1>E-wallet sederhana</h1>
+        <p>Go (Gin) + PostgreSQL untuk API, Rust (Axum) untuk cek risiko transfer.</p>
+        <ul>
+          <li>Transfer aman dari race condition (DB transaction + <code>FOR UPDATE</code>)</li>
+          <li>Batas transfer dicek oleh service Rust</li>
+          <li>Login memakai JWT</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="tabs">
+          <button class="tab active" data-tab="login-form">Masuk</button>
+          <button class="tab" data-tab="register-form">Daftar</button>
+        </div>
+
+        <form id="login-form" class="form">
+          <label>Email<input name="email" type="email" required autocomplete="email"></label>
+          <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+          <button class="btn btn-primary" type="submit">Masuk</button>
+        </form>
+
+        <form id="register-form" class="form hidden">
+          <label>Nama<input name="name" required autocomplete="name"></label>
+          <label>Email<input name="email" type="email" required autocomplete="email"></label>
+          <label>Password <small>(minimal 8 karakter)</small>
+            <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+          </label>
+          <button class="btn btn-primary" type="submit">Daftar &amp; masuk</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===== Sudah login ===== -->
+    <section id="wallet-view" class="hidden">
+      <div class="balance-card">
+        <span class="label">Saldo kamu</span>
+        <span id="balance" class="balance">Rp 0</span>
+        <span id="wallet-id" class="muted"></span>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Top up</h2>
+          <form id="topup-form" class="form">
+            <div class="quick">
+              <button type="button" class="chip" data-amount="50000">50rb</button>
+              <button type="button" class="chip" data-amount="100000">100rb</button>
+              <button type="button" class="chip" data-amount="500000">500rb</button>
+            </div>
+            <label>Nominal (Rp)<input name="amount" type="number" min="1" step="1" required></label>
+            <button class="btn btn-primary" type="submit">Top up</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Transfer</h2>
+          <form id="transfer-form" class="form">
+            <label>Email penerima<input name="to_email" type="email" required></label>
+            <label>Nominal (Rp)<input name="amount" type="number" min="1" step="1" required></label>
+            <label>Catatan <small>(opsional)</small><input name="note" maxlength="200"></label>
+            <p class="hint">Maks Rp 5.000.000 per transaksi dan Rp 10.000.000 per hari (dicek oleh service Rust).</p>
+            <button class="btn btn-primary" type="submit">Kirim</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Riwayat mutasi</h2>
+          <button id="refresh-btn" class="btn btn-ghost">Muat ulang</button>
+        </div>
+        <table class="table">
+          <thead>
+            <tr><th>Waktu</th><th>Jenis</th><th>Keterangan</th><th class="num">Nominal</th><th class="num">Saldo akhir</th></tr>
+          </thead>
+          <tbody id="history"></tbody>
+        </table>
+        <p id="history-empty" class="muted center hidden">Belum ada transaksi. Coba top up dulu.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>
