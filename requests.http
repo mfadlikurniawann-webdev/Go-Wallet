@@ -1,0 +1,75 @@
+### Contoh request untuk dicoba langsung dari VS Code.
+### Install extension "REST Client" (humao.rest-client), lalu klik "Send Request" di atas tiap request.
+
+@baseUrl = http://localhost:8080
+
+### 1. Cek server hidup
+GET {{baseUrl}}/health
+
+### 2. Daftar user A
+POST {{baseUrl}}/api/register
+Content-Type: application/json
+
+{
+  "name": "Andi",
+  "email": "andi@example.com",
+  "password": "password123"
+}
+
+### 3. Daftar user B
+POST {{baseUrl}}/api/register
+Content-Type: application/json
+
+{
+  "name": "Budi",
+  "email": "budi@example.com",
+  "password": "password123"
+}
+
+### 4. Login sebagai A (token otomatis disimpan ke variabel `login`)
+# @name login
+POST {{baseUrl}}/api/login
+Content-Type: application/json
+
+{
+  "email": "andi@example.com",
+  "password": "password123"
+}
+
+### 5. Lihat saldo
+GET {{baseUrl}}/api/wallet
+Authorization: Bearer {{login.response.body.token}}
+
+### 6. Top up Rp 100.000
+POST {{baseUrl}}/api/wallet/topup
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{
+  "amount": 100000
+}
+
+### 7. Transfer Rp 25.000 ke Budi
+POST {{baseUrl}}/api/wallet/transfer
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{
+  "to_email": "budi@example.com",
+  "amount": 25000,
+  "note": "bayar makan siang"
+}
+
+### 8. Transfer yang ditolak risk-service (melebihi Rp 5.000.000 per transaksi)
+POST {{baseUrl}}/api/wallet/transfer
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{
+  "to_email": "budi@example.com",
+  "amount": 6000000
+}
+
+### 9. Riwayat mutasi
+GET {{baseUrl}}/api/wallet/transactions?limit=10
+Authorization: Bearer {{login.response.body.token}}

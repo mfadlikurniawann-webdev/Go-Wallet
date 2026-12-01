@@ -1,0 +1,51 @@
+# Menjalankan semua service sekaligus: docker compose up --build
+#
+# Semua secret dibaca dari file .env di folder ini (salin dari .env.example).
+# Sintaks ${VAR:?pesan} membuat compose BERHENTI dengan pesan error kalau VAR kosong,
+# jadi tidak mungkin jalan dengan password kosong.
+#
+# Semua port di-bind ke 127.0.0.1 (hanya bisa diakses dari laptop sendiri),
+# bukan 0.0.0.0 yang bisa diakses siapa saja di jaringan yang sama (misal WiFi kafe).
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?isi POSTGRES_USER di file .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di file .env}
+      POSTGRES_DB: ${POSTGRES_DB:?isi POSTGRES_DB di file .env}
+    ports:
+      # Port di laptop bisa diganti lewat POSTGRES_PORT di .env
+      # (misal 5433 kalau sudah ada PostgreSQL lain yang memakai 5432).
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  risk-service:
+    build: ./risk-service
+    ports:
+      - "127.0.0.1:8081:8081"
+
+  wallet-api:
+    build: ./wallet-api
+    environment:
+      # Host "postgres" = nama service di atas (jaringan internal Docker).
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:?isi JWT_SECRET di file .env}
+      RISK_SERVICE_URL: http://risk-service:8081
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      risk-service:
+        condition: service_started
+
+volumes:
+  pgdata:
