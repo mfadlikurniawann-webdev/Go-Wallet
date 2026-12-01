@@ -28,7 +28,14 @@ type Config struct {
 func Load() (Config, error) {
 	// Muat file .env kalau ada (untuk development lokal).
 	// Di Docker/production, env var diisi langsung, jadi file ini boleh tidak ada.
-	_ = godotenv.Load(".env", "../.env")
+	// Dicoba satu per satu, karena godotenv.Load(a, b) langsung berhenti
+	// kalau file a tidak ada, tanpa mencoba file b.
+	// ".env" = dijalankan dari root repo, "../.env" = dijalankan dari folder wallet-api.
+	for _, path := range []string{".env", "../.env"} {
+		if godotenv.Load(path) == nil {
+			break
+		}
+	}
 
 	cfg := Config{
 		Port:           getEnv("PORT", "8080"),
